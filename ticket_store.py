@@ -92,6 +92,24 @@ class TicketStore:
                 "ORDER BY expires_at, id", (time(),)
             )]
 
+    def recent_reviews(self):
+        """Latest 25 non-pending requests by insertion order. Never consume approvals."""
+        with self.transaction() as db:
+            now = time()
+            rows = db.execute("""
+                SELECT a.caller, a.ticket_id, a.previous_status, a.previous_revision,
+                       a.proposed_status, e.executed_at,
+                       CASE WHEN a.state = 'used' AND e.approval_id IS NULL THEN 'forwarded'
+                            WHEN a.state = 'used' THEN 'executed'
+                            WHEN a.state IN ('pending', 'approved') AND a.expires_at <= ?
+                                THEN 'expired'
+                            ELSE a.state END AS result
+                FROM approvals AS a LEFT JOIN executions AS e ON e.approval_id = a.id
+                WHERE a.state != 'pending' OR a.expires_at <= ?
+                ORDER BY a.rowid DESC LIMIT 25
+            """, (now, now))
+            return [dict(row) for row in rows]
+
     def tool_definitions(self, upstream):
         with self.transaction() as db:
             return dict(db.execute(

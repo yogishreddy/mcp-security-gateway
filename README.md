@@ -69,3 +69,7 @@ args = [
 Ask the client to read ticket `DEV-42` using the gateway. For a write, have it propose a new status, review the pending action in the browser, then ask the client to apply that approval. Use the same gateway database for the browser and the client.
 
 To start with fresh demo data, choose two new database paths and approve the upstream catalog for those paths before running the demo.
+
+### Approval history
+
+The local review page shows the caller on each pending request. Below it, a read-only table shows the latest 25 reviewed or expired proposals in reverse creation order. Reload to refresh. Expiry is computed when viewing the page. Only local executions have recorded timestamps. Forwarded writes are identified separately. This is a snapshot of current request states, not a complete event log.
